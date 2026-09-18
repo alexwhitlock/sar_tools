@@ -17,7 +17,7 @@ PREREQUISITES
 
 FOLDER LAYOUT (after install)
 ------------------------------
-%USERPROFILE%\sar_tools_caltopo_docker_deployment\   <- management scripts
+%USERPROFILE%\sar_tools_local_docker\               <- management scripts
   docker-compose.sar-tools.yml
   update_sar_tools.bat
   restart_sar_tools.bat
@@ -36,7 +36,7 @@ FOLDER LAYOUT (after install)
 FIRST INSTALL ON A NEW PC
 --------------------------
 1. Run push_to_pc.bat from the USB stick — choose (N)ew install
-   Creates %USERPROFILE%\sar_tools_caltopo_docker_deployment\ and copies scripts
+   Creates %USERPROFILE%\sar_tools_local_docker\ and copies scripts
 2. Run setup.bat as Administrator
    Creates sar-tools\ data folders, sets browser policies,
    creates USB backup Task Scheduler task

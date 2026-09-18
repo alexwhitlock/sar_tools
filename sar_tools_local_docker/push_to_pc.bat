@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set DEFAULT=%USERPROFILE%\sar_tools_caltopo_docker_deployment
+set DEFAULT=%USERPROFILE%\sar_tools_local_docker
 set IS_NEW=0
 
 echo SAR Tools - Push to PC
