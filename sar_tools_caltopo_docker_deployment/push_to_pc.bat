@@ -80,12 +80,8 @@ echo.
 echo Copying files to %DEST%...
 for %%f in (
     docker-compose.sar-tools.yml
-    docker-compose.caltopo.yml
-    Dockerfile.caltopo
     update_sar_tools.bat
-    update_caltopo.bat
     restart_sar_tools.bat
-    restart_caltopo.bat
     setup.bat
     usb-backup.ps1
     config_template.json

@@ -16,10 +16,6 @@ echo Creating SAR Tools data folders...
 mkdir "%USERPROFILE%\sar-tools\data\incidents" 2>nul
 mkdir "%USERPROFILE%\sar-tools\html_backups" 2>nul
 
-:: ── Create CalTopo data folder ──────────────────────────────────
-echo Creating CalTopo data folder...
-mkdir "%USERPROFILE%\CalTopo" 2>nul
-
 :: ── Copy config template if first install ──────────────────────
 if not exist "%USERPROFILE%\sar-tools\config.json" (
     copy "%~dp0config_template.json" "%USERPROFILE%\sar-tools\config.json" >nul
@@ -44,9 +40,8 @@ echo.
 echo === Setup Complete ===
 echo.
 echo Next steps:
-echo   1. Copy desktop.jar to %USERPROFILE%\CalTopo\
-echo   2. Edit %USERPROFILE%\sar-tools\config.json with your credentials
-echo   3. Run update_sar_tools.bat to build and start SAR Tools
-echo   4. Run update_caltopo.bat to build and start CalTopo
+echo   1. Edit %USERPROFILE%\sar-tools\config.json with your credentials
+echo   2. Run update_sar_tools.bat to build and start SAR Tools
+echo   3. Make sure CalTopo Desktop is running on this PC (localhost:8080)
 echo.
 pause
