@@ -81,6 +81,7 @@ echo Copying files to %DEST%...
 for %%f in (
     docker-compose.sar-tools.yml
     update_sar_tools.bat
+    update_scripts.ps1
     restart_sar_tools.bat
     setup.bat
     usb-backup.ps1

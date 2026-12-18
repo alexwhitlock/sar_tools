@@ -23,14 +23,41 @@ if %errorlevel% neq 0 goto :no_internet
 
 :: ── Full update (GitHub reachable) ───────────────────────────────────────────
 echo GitHub reachable. Fetching latest commit info...
-for /f %%i in ('powershell -NoProfile -Command "(Invoke-RestMethod https://api.github.com/repos/alexwhitlock/sar_tools/commits/main).sha.Substring(0,7)"') do set GIT_HASH=%%i
-for /f %%i in ('powershell -NoProfile -Command "(Invoke-RestMethod https://api.github.com/repos/alexwhitlock/sar_tools/commits/main).commit.author.date"') do set GIT_DATE=%%i
+:: One API call: full SHA + date (scripts and image both come from this exact commit)
+for /f "tokens=1,2" %%a in ('powershell -NoProfile -Command "$c=Invoke-RestMethod https://api.github.com/repos/alexwhitlock/sar_tools/commits/main; $c.sha + ' ' + $c.commit.author.date"') do (
+    set GIT_SHA=%%a
+    set GIT_DATE=%%b
+)
+if not defined GIT_SHA goto :no_internet
+set GIT_HASH=%GIT_SHA:~0,7%
 
 echo Commit: %GIT_HASH%  Deployed: %GIT_DATE%
 echo.
 
+:: -- Update the deployment scripts in this folder from the same commit --------
+:: Skipped on the second pass (after this .bat replaced itself).
+if "%~1"=="--scripts-updated" goto :build
+if not exist "%~dp0update_scripts.ps1" (
+    echo NOTE: update_scripts.ps1 not found - deployment scripts not updated.
+    goto :build
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_scripts.ps1" -Sha %GIT_SHA%
+if errorlevel 10 (
+    rem This .bat changed. cmd reads a running .bat from disk line by line, so swap
+    rem it inside this one already-parsed block, then hand over to the new version.
+    rem No parentheses in these comments - they would end the block.
+    copy /Y "%~dp0update_sar_tools.bat.new" "%~f0" >nul
+    del "%~dp0update_sar_tools.bat.new"
+    echo update_sar_tools.bat itself was updated - continuing with the new version...
+    echo.
+    call "%~f0" --scripts-updated
+    exit /b
+)
+echo.
+
+:build
 echo Building sar_tools image from GitHub...
-docker build https://github.com/alexwhitlock/sar_tools.git#main ^
+docker build https://github.com/alexwhitlock/sar_tools.git#%GIT_SHA% ^
   --build-arg GIT_HASH=%GIT_HASH% ^
   --build-arg GIT_DATE=%GIT_DATE% ^
   --build-arg HOST_HOSTNAME=%COMPUTERNAME% ^

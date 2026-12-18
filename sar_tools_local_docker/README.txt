@@ -20,6 +20,7 @@ FOLDER LAYOUT (after install)
 %USERPROFILE%\sar_tools_local_docker\               <- management scripts
   docker-compose.sar-tools.yml
   update_sar_tools.bat
+  update_scripts.ps1
   restart_sar_tools.bat
   setup.bat
   usb-backup.ps1
@@ -59,8 +60,11 @@ Look for the IPv4 address on your local network adapter (e.g. 192.168.1.x).
 
 UPDATING SAR TOOLS (code updates)
 ----------------------------------
-Double-click update_sar_tools.bat. Pulls latest from GitHub, rebuilds
-the image, and restarts the container.
+Double-click update_sar_tools.bat (needs internet). From the latest commit on
+GitHub main it:
+  1. updates the scripts in this folder (update_scripts.ps1; .env is kept)
+  2. rebuilds the image and restarts the container
+If it prints "setup.bat changed", right-click setup.bat > Run as administrator.
 
 
 UPDATING CALTOPO
@@ -70,8 +74,10 @@ Download and install the latest CalTopo Desktop from caltopo.com/downloads.
 
 UPDATING DEPLOYMENT FILES (scripts, compose files, etc.)
 ---------------------------------------------------------
-Run push_to_pc.bat from the USB stick — choose (U)pdate.
-Then run update_sar_tools.bat as normal.
+Normally automatic: update_sar_tools.bat updates them from GitHub.
+Only needed by hand on a PC whose update_sar_tools.bat is older than the
+self-updating version, or with no internet: run push_to_pc.bat from the USB
+stick, choose (U)pdate, then run update_sar_tools.bat as normal.
 
 
 START / STOP / RESTART
@@ -87,8 +93,8 @@ SAR Tools automatically snapshots each incident to sar-tools\html_backups\
 snapshots are mirrored to it automatically in the background (no window: the
 "SAR Tools USB Backup" task created by setup.bat runs "whether user is logged
 on or not" with no stored password and no time limit). usb-backup.ps1 is NOT in
-the Docker image, so update_sar_tools.bat does not update it: use
-push_to_pc.bat (U), and re-run setup.bat as Administrator if setup.bat changed.
+the Docker image; update_sar_tools.bat updates it from GitHub and restarts the
+task. Re-run setup.bat as Administrator if setup.bat changed.
 The USB files
 are readable in any browser on any PC — no server needed.
 
