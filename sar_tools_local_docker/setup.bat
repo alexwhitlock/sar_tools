@@ -31,10 +31,12 @@ echo Setting Edge download policy...
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge\InsecureContentAllowedForUrls" /v "1" /t REG_SZ /d "http://*:5000" /f >nul
 
 :: ── Task Scheduler: USB backup ─────────────────────────────────
+:: Runs "whether user is logged on or not" (S4U, no stored password) so no console
+:: window ever appears on the desktop. No 72h time limit: usb-backup.ps1 loops forever.
+:: Stops any old instance first, re-registers, and starts it now (no sign-out needed).
 echo Creating USB backup task...
-schtasks /create /tn "SAR Tools USB Backup" ^
-  /tr "powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%~dp0usb-backup.ps1\"" ^
-  /sc onlogon /ru "%USERDOMAIN%\%USERNAME%" /f >nul
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t='SAR Tools USB Backup'; $u='%USERDOMAIN%\%USERNAME%'; $ps1='%~dp0usb-backup.ps1'; Stop-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue; $a=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"' + $ps1 + '\"'); $tr=New-ScheduledTaskTrigger -AtLogOn -User $u; $p=New-ScheduledTaskPrincipal -UserId $u -LogonType S4U -RunLevel Limited; $s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew; Register-ScheduledTask -TaskName $t -Action $a -Trigger $tr -Principal $p -Settings $s -Force | Out-Null; Start-ScheduledTask -TaskName $t"
+if %errorlevel% neq 0 echo WARNING: could not create the USB backup task.
 
 echo.
 echo === Setup Complete ===

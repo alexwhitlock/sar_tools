@@ -84,7 +84,12 @@ USB BACKUP
 ----------
 SAR Tools automatically snapshots each incident to sar-tools\html_backups\
 (last 3 kept). If a USB stick labelled "sar-tools-backup" is plugged in,
-snapshots are mirrored to it automatically in the background. The USB files
+snapshots are mirrored to it automatically in the background (no window: the
+"SAR Tools USB Backup" task created by setup.bat runs "whether user is logged
+on or not" with no stored password and no time limit). usb-backup.ps1 is NOT in
+the Docker image, so update_sar_tools.bat does not update it: use
+push_to_pc.bat (U), and re-run setup.bat as Administrator if setup.bat changed.
+The USB files
 are readable in any browser on any PC — no server needed.
 
 
