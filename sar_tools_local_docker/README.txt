@@ -89,7 +89,9 @@ View SAR logs:      docker compose -f docker-compose.sar-tools.yml -p sar-tools 
 USB BACKUP
 ----------
 SAR Tools automatically snapshots each incident to sar-tools\html_backups\
-(last 3 kept). If a USB stick labelled "sar-tools-backup" is plugged in,
+(last 3 kept). If a USB stick labelled "STBACKUP" is plugged in (any format;
+exFAT recommended so the stick reads on any PC, Mac or tablet; the old label
+"sar-tools-backup" also works on NTFS sticks),
 snapshots are mirrored to it automatically in the background (no window: the
 "SAR Tools USB Backup" task created by setup.bat runs "whether user is logged
 on or not" with no stored password and no time limit). usb-backup.ps1 is NOT in
