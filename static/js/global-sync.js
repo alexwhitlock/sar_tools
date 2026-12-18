@@ -36,7 +36,10 @@ function startSSE() {
   if (_sse) return;
   if (!hasIncident()) return;
 
-  const url = `/api/sync/stream?incidentName=${encodeURIComponent(incidentName())}`;
+  // tz: the browser's time zone, stored on the incident so server-side snapshots
+  // show the same local times as the UI.
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const url = `/api/sync/stream?incidentName=${encodeURIComponent(incidentName())}&tz=${encodeURIComponent(tz)}`;
   _sse = new EventSource(url);
 
   _sse.onmessage = (e) => {

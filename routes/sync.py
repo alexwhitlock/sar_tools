@@ -45,6 +45,27 @@ def _get_setting(incident_name: str, key: str) -> str | None:
         return row[0] if row else None
 
 
+def _remember_display_tz(incident_name: str, tz_name: str):
+    """Store the browser's IANA time zone on the incident (settings.display_tz) so
+    snapshots written in the background use the same local time as the UI."""
+    if not tz_name:
+        return
+    try:
+        from zoneinfo import ZoneInfo
+        ZoneInfo(tz_name)  # validate
+        if _get_setting(incident_name, "display_tz") == tz_name:
+            return
+        with get_connection(incident_name) as conn:
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES ('display_tz', ?)"
+                " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (tz_name,),
+            )
+            conn.commit()
+    except Exception:
+        pass  # unknown zone or DB issue: snapshots fall back to UTC
+
+
 def _get_map_id(incident_name: str) -> str | None:
     """Return the linked CalTopo map ID for this incident, or None if not set."""
     return _get_setting(incident_name, "linked_caltopo_map_id")
@@ -177,6 +198,8 @@ def stream():
     incident_name = request.args.get("incidentName", "").strip()
     if not incident_name:
         return {"error": "incidentName required"}, 400
+
+    _remember_display_tz(incident_name, request.args.get("tz", "").strip())
 
     app = current_app._get_current_object()
     return Response(

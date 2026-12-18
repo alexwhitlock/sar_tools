@@ -2,8 +2,9 @@ import os
 import sqlite3
 import threading
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 log = logging.getLogger(__name__)
 
@@ -15,6 +16,25 @@ MAX_SNAPSHOTS = 3
 
 def _esc(s):
     return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _tz(tz_name):
+    """ZoneInfo for the incident's display_tz (set from the browser), else UTC."""
+    try:
+        return ZoneInfo(tz_name) if tz_name else timezone.utc
+    except Exception:
+        return timezone.utc
+
+
+def _local(ts_str, tz):
+    """'YYYY-MM-DD HH:MM:SS' stored as UTC -> same format in local time."""
+    if not ts_str:
+        return ""
+    try:
+        dt = datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        return dt.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return ts_str
 
 
 def _incident_names():
@@ -73,7 +93,13 @@ def _query(incident_name):
             """).fetchall()
         except Exception:
             assignments = []
+        try:
+            row = conn.execute("SELECT value FROM settings WHERE key = 'display_tz'").fetchone()
+            tz_name = row[0] if row else None
+        except Exception:
+            tz_name = None
         return {
+            "tz":          _tz(tz_name),
             "personnel":   [dict(r) for r in personnel],
             "teams":       [dict(r) for r in teams],
             "log":         [dict(r) for r in log_entries],
@@ -85,7 +111,8 @@ def _query(incident_name):
 
 
 def _render(incident_name, data):
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tz = data.get("tz") or timezone.utc
+    ts = datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S %Z")
 
     # ── Build team roster ────────────────────────────────────────────────────
     team_info    = {t["name"]: t for t in data["teams"]}
@@ -179,7 +206,7 @@ def _render(incident_name, data):
     # ── Incident log rows (no user_event, DESC) ──────────────────────────────
     l_rows = "".join(
         f"<tr{'  class=\"imp\"' if _imp(e) else ''}>"
-        f"<td class='mono'>{_esc(e['timestamp'])}</td>"
+        f"<td class='mono'>{_esc(_local(e['timestamp'], tz))}</td>"
         f"<td>{_esc(e['role'])}</td>"
         f"<td>{_esc(e['type'])}</td>"
         f"<td>{_esc(e['message'])}</td>"
@@ -190,7 +217,7 @@ def _render(incident_name, data):
     # ── User events rows (DESC) ──────────────────────────────────────────────
     u_rows = "".join(
         f"<tr>"
-        f"<td class='mono'>{_esc(e['timestamp'])}</td>"
+        f"<td class='mono'>{_esc(_local(e['timestamp'], tz))}</td>"
         f"<td>{_esc(e['role'])}</td>"
         f"<td>{_esc(e['message'])}</td>"
         f"</tr>"
@@ -336,9 +363,15 @@ function printMode(cls) {{
 </html>"""
 
 
-def _write_to(snap_dir, safe_name, html):
+def _by_age(files):
+    """Oldest first by modification time (names use local time, which can repeat
+    when clocks go back, so name order is not reliable)."""
+    return sorted(files, key=lambda p: (p.stat().st_mtime, p.name))
+
+
+def _write_to(snap_dir, safe_name, html, tz=timezone.utc):
     snap_dir.mkdir(parents=True, exist_ok=True)
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    ts = datetime.now(tz).strftime("%Y%m%d_%H%M%S_%f")
     final_path = snap_dir / f"{safe_name}_{ts}.html"
     tmp_path = snap_dir / f"{safe_name}_{ts}.html.tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
@@ -346,7 +379,7 @@ def _write_to(snap_dir, safe_name, html):
         f.flush()
         os.fsync(f.fileno())
     os.replace(str(tmp_path), str(final_path))
-    snapshots = sorted(snap_dir.glob(f"{safe_name}_*.html"))
+    snapshots = _by_age(snap_dir.glob(f"{safe_name}_*.html"))
     for old in snapshots[:-MAX_SNAPSHOTS]:
         try:
             old.unlink()
@@ -362,7 +395,7 @@ def write_snapshot(incident_name):
             return
         html = _render(incident_name, data)
         safe_name = Path(incident_name_to_filename(incident_name)).stem
-        _write_to(Path(SNAPSHOT_DIR) / safe_name, safe_name, html)
+        _write_to(Path(SNAPSHOT_DIR) / safe_name, safe_name, html, data["tz"])
     except Exception as exc:
         log.warning("Snapshot write failed for %s: %s", incident_name, exc)
 
@@ -380,5 +413,5 @@ def latest_snapshot_path(incident_name):
     from db.database import incident_name_to_filename
     safe_name = Path(incident_name_to_filename(incident_name)).stem
     snap_dir = Path(SNAPSHOT_DIR) / safe_name
-    files = sorted(snap_dir.glob(f"{safe_name}_*.html"))
+    files = _by_age(snap_dir.glob(f"{safe_name}_*.html"))
     return files[-1] if files else None
