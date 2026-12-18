@@ -74,10 +74,13 @@ Download and install the latest CalTopo Desktop from caltopo.com/downloads.
 
 UPDATING DEPLOYMENT FILES (scripts, compose files, etc.)
 ---------------------------------------------------------
-Normally automatic: update_sar_tools.bat updates them from GitHub.
-Only needed by hand on a PC whose update_sar_tools.bat is older than the
-self-updating version, or with no internet: run push_to_pc.bat from the USB
-stick, choose (U)pdate, then run update_sar_tools.bat as normal.
+Automatic: update_sar_tools.bat downloads update_scripts.ps1 and updates every
+script in this folder from GitHub, and offers to run setup.bat as admin when it
+changed. On a PC with an older update_sar_tools.bat (before the self-updating
+version), copy ONLY the new update_sar_tools.bat into this folder once, then
+run it. Copy it from a Windows checkout of the repo or the USB kit, not a
+browser "raw" download (that gives Unix line endings, which can break .bat files).
+No internet: run push_to_pc.bat from the USB stick, choose (U)pdate.
 
 
 START / STOP / RESTART

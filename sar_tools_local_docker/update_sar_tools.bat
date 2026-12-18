@@ -37,8 +37,11 @@ echo.
 :: -- Update the deployment scripts in this folder from the same commit --------
 :: Skipped on the second pass (after this .bat replaced itself).
 if "%~1"=="--scripts-updated" goto :build
+:: Fetch the script updater from this exact commit, so update_sar_tools.bat is the
+:: only file ever copied to a PC by hand. Falls back to a local copy if the download fails.
+powershell -NoProfile -Command "$u='https://raw.githubusercontent.com/alexwhitlock/sar_tools/%GIT_SHA%/sar_tools_local_docker/update_scripts.ps1'; $o='%~dp0update_scripts.ps1'; try { Invoke-WebRequest $u -OutFile ($o + '.tmp') -UseBasicParsing -TimeoutSec 30; Move-Item ($o + '.tmp') $o -Force } catch { Remove-Item ($o + '.tmp') -ErrorAction SilentlyContinue; exit 1 }"
 if not exist "%~dp0update_scripts.ps1" (
-    echo NOTE: update_scripts.ps1 not found - deployment scripts not updated.
+    echo NOTE: could not get update_scripts.ps1 - deployment scripts not updated.
     goto :build
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_scripts.ps1" -Sha %GIT_SHA%

@@ -88,7 +88,20 @@ if ($changed -contains 'usb-backup.ps1') {
 }
 if ($changed -contains 'setup.bat') {
     Write-Host ""
-    Write-Host "  *** setup.bat changed: right-click setup.bat > Run as administrator after this update. ***"
+    Write-Host "  setup.bat changed - it must be run as Administrator to apply its changes."
+    $a = Read-Host "  Run setup.bat now? Windows will ask for admin permission (Y/N)"
+    if ($a -match '^[Yy]') {
+        try {
+            # setup.bat ends with 'pause' - close its window to continue the update
+            Start-Process -FilePath (Join-Path $Dest 'setup.bat') -Verb RunAs -Wait -ErrorAction Stop
+            Write-Host "  setup.bat finished."
+        } catch {
+            Write-Host "  setup.bat was not run (admin permission declined?)."
+            Write-Host "  *** Later: right-click setup.bat > Run as administrator. ***"
+        }
+    } else {
+        Write-Host "  *** Later: right-click setup.bat > Run as administrator. ***"
+    }
     Write-Host ""
 }
 
