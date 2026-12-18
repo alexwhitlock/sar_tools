@@ -305,6 +305,11 @@ def trigger_snapshot(resp):
         v = (req.args.get("incidentName") or "").strip()
         if v:
             names.add(v)
+        # Routes with the incident in the URL path, e.g. /incidents/<incident_name>/log
+        # (log entries, important flags)
+        v = ((req.view_args or {}).get("incident_name") or "").strip()
+        if v:
+            names.add(v)
         for name in names:
             snapshot_incident_async(name)
     except Exception:

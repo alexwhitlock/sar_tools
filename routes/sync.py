@@ -39,13 +39,15 @@ def get_connected_incidents() -> list:
     return [name for name, count in _connections.items() if count > 0]
 
 
+def _get_setting(incident_name: str, key: str) -> str | None:
+    with get_connection(incident_name) as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
+
+
 def _get_map_id(incident_name: str) -> str | None:
     """Return the linked CalTopo map ID for this incident, or None if not set."""
-    with get_connection(incident_name) as conn:
-        row = conn.execute(
-            "SELECT value FROM settings WHERE key = 'linked_caltopo_map_id'"
-        ).fetchone()
-        return row[0] if row else None
+    return _get_setting(incident_name, "linked_caltopo_map_id")
 
 
 def _bump_version(incident_name: str):
@@ -57,11 +59,16 @@ def _bump_version(incident_name: str):
 
 def _caltopo_poll_loop(incident_name: str, app):
     """
-    Background greenlet: polls CalTopo every _CALTOPO_POLL_INTERVAL seconds.
-    Bumps sync_state.version when assignment data changes so SSE clients reload.
+    Background greenlet: polls CalTopo every _CALTOPO_POLL_INTERVAL seconds, using
+    the incident's own CalTopo mode (online, or offline = CalTopo Desktop).
+    When assignment data changes (and on the first poll) it refreshes the local
+    assignments_cache, writes an HTML snapshot (picked up by the USB backup), and
+    bumps sync_state.version so SSE clients reload.
     Exits automatically when the last SSE client disconnects from this incident.
     """
     from routes.caltopo import get_assignments_for_map
+    from routes.snapshot import snapshot_incident_async
+    from db.assignments_repo import upsert_assignments_from_caltopo
 
     last_hash = None
 
@@ -77,13 +84,19 @@ def _caltopo_poll_loop(incident_name: str, app):
                 continue
 
             try:
-                assignments = get_assignments_for_map(map_id)
+                mode = _get_setting(incident_name, "caltopo_mode") or "online"
+                assignments = get_assignments_for_map(map_id, mode=mode)
                 h = hashlib.md5(
                     json.dumps(assignments, sort_keys=True).encode()
                 ).hexdigest()
 
-                if last_hash is not None and h != last_hash:
-                    _bump_version(incident_name)
+                if h != last_hash:
+                    # Includes the first poll, so a snapshot exists that reflects
+                    # CalTopo as of when the incident was opened.
+                    upsert_assignments_from_caltopo(incident_name, assignments)
+                    snapshot_incident_async(incident_name)
+                    if last_hash is not None:
+                        _bump_version(incident_name)
 
                 last_hash = h
             except Exception:
